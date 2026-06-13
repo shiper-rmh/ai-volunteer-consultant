@@ -1,0 +1,16 @@
+CREATE DATABASE IF NOT EXISTS volunteer DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE volunteer;
+
+CREATE TABLE IF NOT EXISTS reservation (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
+    gender VARCHAR(10) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    communication_time DATETIME NOT NULL,
+    province VARCHAR(50) NOT NULL,
+    estimated_score INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_reservation_phone (phone)
+);

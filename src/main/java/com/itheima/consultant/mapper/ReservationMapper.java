@@ -12,7 +12,7 @@ public interface ReservationMapper {
     @Insert("insert into reservation(name,gender,phone,communication_time,province,estimated_score) values(#{name},#{gender},#{phone},#{communicationTime},#{province},#{estimatedScore})")
     void insert(Reservation reservation);
     //2.根据手机号查询预约信息
-    @Select("select * from reservation where phone=#{phone}")
+    @Select("select id,name,gender,phone,communication_time,province,estimated_score from reservation where phone=#{phone} limit 1")
     Reservation findByPhone(String phone);
 
 }

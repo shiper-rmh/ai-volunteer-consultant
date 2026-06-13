@@ -2,43 +2,54 @@ langchain4j:
   open-ai:
     chat-model:
       base-url: https://api.deepseek.com
-      api-key: ${DEEPSEEK_API_KEY:${API-KEY}}
+      api-key: ${DEEPSEEK_API_KEY:${API_KEY:${API-KEY:}}}
       model-name: deepseek-v4-flash
-      log-requests: true
-      log-responses: true
+      log-requests: ${AI_LOG_REQUESTS:false}
+      log-responses: ${AI_LOG_RESPONSES:false}
     streaming-chat-model:
       base-url: https://api.deepseek.com
-      api-key: ${DEEPSEEK_API_KEY:${API-KEY}}
+      api-key: ${DEEPSEEK_API_KEY:${API_KEY:${API-KEY:}}}
       model-name: deepseek-v4-flash
-      log-requests: true
-      log-responses: true
+      log-requests: ${AI_LOG_REQUESTS:false}
+      log-responses: ${AI_LOG_RESPONSES:false}
     embedding-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-      api-key: sk-4948f244258c4e9e94f9ddfab329293e
+      api-key: ${DASHSCOPE_API_KEY:${API_KEY:${API-KEY:}}}
       model-name: text-embedding-v3
-      log-requests: true
-      log-responses: true
+      log-requests: ${AI_LOG_REQUESTS:false}
+      log-responses: ${AI_LOG_RESPONSES:false}
       max-segments-per-batch: 10
 
   community:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 logging:
   level:
-    dev.langchain4j: debug
+    dev.langchain4j: ${LANGCHAIN4J_LOG_LEVEL:info}
 
 spring:
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3307/volunteer?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: 1234
+    url: ${DB_URL:jdbc:mysql://localhost:3307/volunteer?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:1234}
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+
+app:
+  chat:
+    max-message-length: ${CHAT_MAX_MESSAGE_LENGTH:4000}
+  chat-memory:
+    max-messages: ${CHAT_MEMORY_MAX_MESSAGES:20}
+    ttl-hours: ${CHAT_MEMORY_TTL_HOURS:24}
+  rag:
+    ingest-on-startup: ${RAG_INGEST_ON_STARTUP:false}
+    min-score: ${RAG_MIN_SCORE:0.5}
+    max-results: ${RAG_MAX_RESULTS:3}
