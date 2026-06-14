@@ -2,19 +2,19 @@ langchain4j:
   open-ai:
     chat-model:
       base-url: https://api.deepseek.com
-      api-key: ${DEEPSEEK_API_KEY:${API_KEY:${API-KEY:}}}
+      api-key: ${DEEPSEEK_API_KEY}
       model-name: deepseek-v4-flash
       log-requests: ${AI_LOG_REQUESTS:false}
       log-responses: ${AI_LOG_RESPONSES:false}
     streaming-chat-model:
       base-url: https://api.deepseek.com
-      api-key: ${DEEPSEEK_API_KEY:${API_KEY:${API-KEY:}}}
+      api-key: ${DEEPSEEK_API_KEY}
       model-name: deepseek-v4-flash
       log-requests: ${AI_LOG_REQUESTS:false}
       log-responses: ${AI_LOG_RESPONSES:false}
     embedding-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-      api-key: ${DASHSCOPE_API_KEY:${API_KEY:${API-KEY:}}}
+      api-key: ${DASHSCOPE_API_KEY}
       model-name: text-embedding-v3
       log-requests: ${AI_LOG_REQUESTS:false}
       log-responses: ${AI_LOG_RESPONSES:false}
@@ -46,6 +46,12 @@ mybatis:
 app:
   chat:
     max-message-length: ${CHAT_MAX_MESSAGE_LENGTH:4000}
+  ai-guard:
+    enabled: ${AI_GUARD_ENABLED:true}
+    max-concurrent-requests: ${AI_MAX_CONCURRENT_REQUESTS:20}
+    per-user-max-requests: ${AI_USER_RATE_LIMIT:5}
+    per-user-window-seconds: ${AI_USER_RATE_WINDOW_SECONDS:60}
+    request-timeout-seconds: ${AI_REQUEST_TIMEOUT_SECONDS:60}
   chat-memory:
     max-messages: ${CHAT_MEMORY_MAX_MESSAGES:20}
     ttl-hours: ${CHAT_MEMORY_TTL_HOURS:24}

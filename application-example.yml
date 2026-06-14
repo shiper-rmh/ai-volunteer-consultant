@@ -38,6 +38,12 @@ mybatis:
 app:
   chat:
     max-message-length: 4000
+  ai-guard:
+    enabled: true
+    max-concurrent-requests: 20
+    per-user-max-requests: 5
+    per-user-window-seconds: 60
+    request-timeout-seconds: 60
   chat-memory:
     max-messages: 20
     ttl-hours: 24
