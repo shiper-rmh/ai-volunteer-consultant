@@ -7,159 +7,410 @@
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/vue@3.2.31/dist/vue.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
     <style>
+        :root {
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --surface-soft: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #dbeafe;
+            --assistant: #0f766e;
+            --assistant-soft: #ccfbf1;
+            --danger: #ef4444;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-soft: #0f172a;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --primary-soft: rgba(59, 130, 246, 0.15);
+            --assistant: #2dd4bf;
+            --assistant-soft: rgba(45, 212, 191, 0.15);
+            --danger: #f87171;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
+        }
+
+        [v-cloak] { display: none; }
+        * { box-sizing: border-box; }
+        html, body, #app { height: 100%; }
+        
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            margin: 0;
+            color: var(--text);
+            background: var(--bg);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        /* 滚动条样式 */
-        ::-webkit-scrollbar {
-            width: 6px;
+        button, textarea { font: inherit; outline: none; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
         }
 
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
+        .topbar {
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            opacity: 0.95;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 10;
         }
 
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 3px;
+        .icon-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            background: transparent;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
         }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
+        .icon-button:hover {
+            color: var(--primary);
+            background: var(--primary-soft);
+            border-color: var(--primary-soft);
+            transform: scale(1.05);
         }
 
-        /* 输入框自适应高度 */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 20px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            opacity: 0;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(10px); }
+        }
+
+        .message.user { flex-direction: row-reverse; }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            box-shadow: var(--shadow);
+        }
+
+        .message.assistant .avatar { color: var(--assistant); background: var(--assistant-soft); border: 1px solid rgba(45, 212, 191, 0.2); }
+        .message.user .avatar { color: var(--primary); background: var(--primary-soft); border: 1px solid rgba(59, 130, 246, 0.2); }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            box-shadow: var(--shadow);
+            max-width: 80%;
+            word-break: break-word;
+            white-space: normal;
+        }
+
+        .message.assistant .bubble {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-top-left-radius: 4px;
+        }
+
+        .message.user .bubble {
+            background: var(--primary);
+            color: white;
+            border-top-right-radius: 4px;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.2);
+        }
+
+        .plain-text {
+            white-space: pre-wrap;
+        }
+
+        .markdown-body {
+            display: block;
+        }
+
+        .markdown-body > :first-child { margin-top: 0; }
+        .markdown-body > :last-child { margin-bottom: 0; }
+
+        .markdown-body h1,
+        .markdown-body h2,
+        .markdown-body h3 {
+            margin: 14px 0 8px;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .markdown-body h1 { font-size: 1.2rem; }
+        .markdown-body h2 { font-size: 1.08rem; }
+        .markdown-body h3 { font-size: 1rem; }
+
+        .markdown-body p {
+            margin: 8px 0;
+        }
+
+        .markdown-body ul,
+        .markdown-body ol {
+            margin: 8px 0;
+            padding-left: 1.35rem;
+        }
+
+        .markdown-body ul { list-style: disc; }
+        .markdown-body ol { list-style: decimal; }
+
+        .markdown-body li {
+            margin: 4px 0;
+        }
+
+        .markdown-body strong {
+            font-weight: 700;
+        }
+
+        .markdown-body code {
+            padding: 2px 5px;
+            border-radius: 5px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            font-size: 0.9em;
+        }
+
+        /* 快捷提问标签 */
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .suggestion-chip {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .suggestion-chip:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        /* 底部输入区 */
+        .composer {
+            background: var(--bg);
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            max-width: 880px;
+            margin: 0 auto;
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: flex-end;
+            padding: 8px;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+
         textarea {
+            flex: 1;
             min-height: 44px;
-            max-height: 200px;
-            transition: height 0.2s;
+            max-height: 150px;
+            resize: none;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            padding: 10px 14px;
+            font-size: 0.95rem;
+            line-height: 1.5;
         }
 
-        /* 加载动画 */
-        @keyframes pulse {
-            0%, 100% {
-                opacity: 0.5;
-            }
-            50% {
-                opacity: 1;
-            }
+        textarea::placeholder { color: var(--muted); }
+
+        .send-button {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: var(--primary);
+            transition: all 0.2s ease;
+            margin-left: 8px;
+            flex-shrink: 0;
         }
 
-        .animate-pulse {
-            animation: pulse 1.5s infinite;
+        .send-button:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: scale(1.05);
         }
 
-        .delay-100 {
-            animation-delay: 0.1s;
+        .send-button.stop {
+            background: var(--danger);
         }
 
-        .delay-200 {
-            animation-delay: 0.2s;
+        .send-button:disabled {
+            background: var(--muted);
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
-        /* 打字机效果 */
         .typing-cursor::after {
-            content: "|";
+            content: "▋";
+            color: var(--primary);
+            margin-left: 4px;
             animation: blink 1s step-end infinite;
         }
 
-        @keyframes blink {
-            from, to {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0;
-            }
+        @keyframes blink { 50% { opacity: 0; } }
+        
+        .typing-dots span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--muted);
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
         }
     </style>
 </head>
 <body>
-<div id="app" class="flex flex-col h-screen bg-gray-50">
-    <!-- 顶部导航栏 -->
-    <header class="bg-white shadow-sm py-3 px-4 flex items-center justify-between">
-        <div class="flex items-center">
-            <div class="text-xl font-bold text-blue-600">AI志愿填报顾问</div>
-        </div>
-        <div class="flex items-center space-x-3">
-            <button
-                    @click="startNewConversation"
-                    class="ml-2 p-3 rounded-lg bg-green-500 hover:bg-green-600 text-white" style="width: 50px">
-                <i class="fas fa-plus"></i>
-            </button>
-            <button @click="toggleDarkMode" class="p-2 rounded-full hover:bg-gray-100">
-                <i :class="darkMode ? 'fas fa-moon text-gray-600' : 'fas fa-sun text-gray-600'"></i>
-            </button>
+<div id="app" v-cloak class="app-shell">
+    <header class="topbar">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white flex items-center justify-center shadow-md">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">AI志愿填报顾问</h1>
+                    <p class="text-xs text-gray-500 font-medium">高考填报 / 专业解析 / 院校规划</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button @click="startNewConversation" class="icon-button" title="新建会话">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button @click="toggleDarkMode" class="icon-button" :title="darkMode ? '切换浅色模式' : '切换暗色模式'">
+                    <i :class="darkMode ? 'fas fa-sun' : 'fas fa-moon'"></i>
+                </button>
+            </div>
         </div>
     </header>
 
-    <!-- 聊天内容区域 -->
-    <main class="flex-1 overflow-y-auto p-4 space-y-6" ref="chatContainer" :class="{ 'bg-gray-800': darkMode }">
-        <div v-for="(message, index) in messages" :key="index" class="max-w-3xl mx-auto">
-            <div :class="['flex', message.role === 'user' ? 'justify-end' : 'justify-start']">
-                <div :class="['flex items-start space-x-3', message.role === 'user' ? 'flex-row-reverse space-x-reverse' : '']">
-                    <div :class="['w-8 h-8 rounded-full flex items-center justify-center',
-                                    message.role === 'user' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600',
-                                    darkMode && message.role === 'assistant' ? 'bg-gray-700 text-green-400' : '']">
-                        <i :class="message.role === 'user' ? 'fas fa-user' : 'fas fa-robot'"></i>
-                    </div>
-                    <div :class="['p-3 rounded-lg max-w-lg',
-                                    message.role === 'user'
-                                        ? 'bg-blue-500 text-white'
-                                        : darkMode
-                                            ? 'bg-gray-700 text-gray-100 border-gray-600'
-                                            : 'bg-white shadow border border-gray-100']">
-                        <div v-if="message.role === 'assistant' && message.isLoading" class="flex space-x-2">
-                            <div :class="['w-2 h-2 rounded-full', darkMode ? 'bg-gray-400' : 'bg-gray-300', 'animate-pulse']"></div>
-                            <div :class="['w-2 h-2 rounded-full', darkMode ? 'bg-gray-400' : 'bg-gray-300', 'animate-pulse delay-100']"></div>
-                            <div :class="['w-2 h-2 rounded-full', darkMode ? 'bg-gray-400' : 'bg-gray-300', 'animate-pulse delay-200']"></div>
+    <main class="chat-area" ref="chatContainer">
+        <div class="max-w-4xl mx-auto">
+            <div v-for="(message, index) in messages" :key="index" :class="['message', message.role]">
+                <div class="avatar">
+                    <i :class="message.role === 'user' ? 'fas fa-user' : 'fas fa-robot'"></i>
+                </div>
+                <div class="flex flex-col gap-1 w-full" :class="message.role === 'user' ? 'items-end' : 'items-start'">
+                    <div class="text-xs font-semibold text-gray-500 px-1">{{ message.role === 'user' ? '我' : 'AI顾问' }}</div>
+                    <div class="bubble">
+                        <div v-if="message.role === 'assistant' && message.isLoading && message.content === ''" class="typing-dots">
+                            <span></span><span></span><span></span>
                         </div>
-                        <div v-else class="whitespace-pre-wrap">
-                                <span v-for="(char, charIndex) in message.content" :key="charIndex"
-                                      :class="{'opacity-0': charIndex >= message.visibleChars, 'fade-in': charIndex < message.visibleChars}">
-                                    {{ char }}
-                                </span>
-                            <span v-if="message.isStreaming" class="typing-cursor"></span>
+                        <div v-else-if="message.role === 'assistant'">
+                            <div class="markdown-body" v-html="renderMarkdown(message.content.substring(0, message.visibleChars))"></div><span v-if="message.isStreaming" class="typing-cursor"></span>
+                        </div>
+                        <div v-else>
+                            <span class="plain-text">{{ message.content.substring(0, message.visibleChars) }}</span>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <div v-if="messages.length === 1" class="suggestions">
+                <button v-for="(prompt, index) in suggestedPrompts" :key="index" @click="usePrompt(prompt)" class="suggestion-chip">
+                    {{ prompt }}
+                </button>
+            </div>
         </div>
     </main>
 
-    <!-- 输入框区域 -->
-    <footer :class="['border-t p-4', darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200']">
-        <div class="max-w-3xl mx-auto relative">
-            <div class="flex items-center">
-                    <textarea
-                            v-model="userInput"
-                            @keydown.enter.exact.prevent="sendMessage"
-                            @keydown.ctrl.enter.exact.prevent="sendMessage"
-                            @keydown.esc.exact="stopResponse"
-                            placeholder="输入您的问题..."
-                            :class="['flex-1 border rounded-lg py-3 px-4 pr-12 focus:outline-none focus:ring-2 resize-none',
-                                darkMode
-                                    ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-400 placeholder-gray-400'
-                                    : 'border-gray-300 focus:ring-blue-500 focus:border-transparent']"
-                            rows="1"
-                            ref="textarea"
-                            @input="adjustTextareaHeight"
-                    ></textarea>
-                <!-- 新建会话按钮 -->
-
-                <button
-                        @click="isLoading ? stopResponse() : sendMessage()"
-                        :disabled="!userInput.trim() && !isLoading"
-                        :class="['ml-2 p-3 rounded-lg',
-                                isLoading
-                                    ? 'bg-red-500 hover:bg-red-600 text-white'
-                                    : 'bg-blue-500 hover:bg-blue-600 text-white',
-                                'disabled:opacity-50 disabled:cursor-not-allowed']"
-                >
-                    <i :class="isLoading ? 'fas fa-stop' : 'fas fa-paper-plane'"></i>
-                </button>
-            </div>
+    <footer class="composer">
+        <div class="input-wrapper">
+            <textarea
+                    v-model="userInput"
+                    @keydown.enter.exact.prevent="sendMessage"
+                    @keydown.ctrl.enter.exact.prevent="sendMessage"
+                    @keydown.esc.exact="stopResponse"
+                    placeholder="输入您的高考分数、省份或感兴趣的专业..."
+                    rows="1"
+                    ref="textarea"
+                    @input="adjustTextareaHeight"
+            ></textarea>
+            <button
+                    @click="isLoading ? stopResponse() : sendMessage()"
+                    :disabled="!userInput.trim() && !isLoading"
+                    :class="['send-button', isLoading ? 'stop' : '']"
+                    :title="isLoading ? '停止响应' : '发送'"
+            >
+                <i :class="isLoading ? 'fas fa-square' : 'fas fa-paper-plane'"></i>
+            </button>
         </div>
     </footer>
 </div>
@@ -175,20 +426,29 @@
             const chatContainer = ref(null);
             const textarea = ref(null);
             const darkMode = ref(false);
-
             const memoryId = ref(Date.now().toString());
+            
+            const suggestedPrompts = ref([
+                "我理科580分，想学计算机，能上哪些211大学？",
+                "请帮我分析一下人工智能和软件工程专业的区别。",
+                "法学专业现在的就业前景怎么样？",
+                "提前批有哪些坑需要避开？"
+            ]);
+
             let controller = null;
             let typingInterval = null;
-            let currentTypingIndex = 0;
 
-            // 调整文本区域高度
-            const adjustTextareaHeight = () => {
-                const textareaEl = textarea.value;
-                textareaEl.style.height = 'auto';
-                textareaEl.style.height = `${Math.min(textareaEl.scrollHeight, 200)}px`;
+            const applyTheme = () => {
+                document.body.classList.toggle('dark', darkMode.value);
             };
 
-            // 滚动到底部
+            const adjustTextareaHeight = () => {
+                const el = textarea.value;
+                if (!el) return;
+                el.style.height = 'auto';
+                el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
+            };
+
             const scrollToBottom = () => {
                 nextTick(() => {
                     if (chatContainer.value) {
@@ -197,229 +457,182 @@
                 });
             };
 
-            // 切换暗黑模式
-            const toggleDarkMode = () => {
-                darkMode.value = !darkMode.value;
-                localStorage.setItem('darkMode', darkMode.value);
+            const escapeHtml = (text) => text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const renderMarkdown = (text) => {
+                if (!text) return '';
+                if (!window.marked || !window.DOMPurify) {
+                    return escapeHtml(text).replace(/\n/g, '<br>');
+                }
+                marked.setOptions({
+                    breaks: true,
+                    gfm: true
+                });
+                return DOMPurify.sanitize(marked.parse(text));
             };
 
-            // 新建会话
-            const startNewConversation = () => {
-                // 清空聊天记录
-                messages.value = [];
-                // 生成新的 memoryId
-                memoryId.value = Date.now().toString();
-                // 添加欢迎消息
+            const toggleDarkMode = () => {
+                darkMode.value = !darkMode.value;
+                localStorage.setItem('darkMode', darkMode.value ? 'true' : 'false');
+                applyTheme();
+            };
+
+            const usePrompt = (prompt) => {
+                userInput.value = prompt;
+                adjustTextareaHeight();
+                nextTick(() => textarea.value.focus());
+            };
+
+            const addWelcomeMessage = () => {
                 messages.value.push({
                     role: 'assistant',
-                    content: '你好！我是RMH开发的AI志愿填报顾问，请问有什么能帮到您？',
+                    content: '你好！我是由RMH开发的AI志愿填报顾问。请告诉我你的高考省份、分数（或位次）、选科情况，以及你感兴趣的专业或大学方向，我将为你提供报考建议。',
                     isLoading: false,
                     visibleChars: 0,
                     isStreaming: false
                 });
-                // 确保欢迎消息完全可见
                 messages.value[0].visibleChars = messages.value[0].content.length;
-                // 滚动到底部
-                scrollToBottom();
-                // 聚焦输入框
+            };
+
+            const startNewConversation = () => {
+                if (controller) { controller.abort(); controller = null; }
+                if (typingInterval) { clearInterval(typingInterval); typingInterval = null; }
+                messages.value = [];
+                userInput.value = '';
+                isLoading.value = false;
+                memoryId.value = Date.now().toString();
+                addWelcomeMessage();
                 nextTick(() => {
-                    textarea.value.focus();
+                    adjustTextareaHeight();
+                    scrollToBottom();
+                    if (textarea.value) textarea.value.focus();
                 });
             };
 
-            // 模拟逐字打印效果
             const startTypingEffect = (messageIndex) => {
                 const message = messages.value[messageIndex];
                 if (!message || message.visibleChars >= message.content.length) {
                     clearInterval(typingInterval);
                     typingInterval = null;
-                    messages.value[messageIndex].isStreaming = false;
+                    if (message) messages.value[messageIndex].isStreaming = false;
                     return;
                 }
-
-                messages.value[messageIndex].visibleChars++;
+                // 每次增加2-3个字符，提升长文本渲染速度
+                messages.value[messageIndex].visibleChars += Math.floor(Math.random() * 3) + 1; 
                 scrollToBottom();
             };
 
-            // 发送消息
             const sendMessage = async () => {
-                if (!userInput.value.trim() || isLoading.value) return;
+                const content = userInput.value.trim();
+                if (!content || isLoading.value) return;
 
-                // 中止之前的请求
-                if (controller) {
-                    controller.abort();
-                }
+                if (controller) controller.abort();
                 controller = new AbortController();
 
-                const userMessage = {
+                messages.value.push({
                     role: 'user',
-                    content: userInput.value.trim(),
+                    content,
                     isLoading: false,
-                    visibleChars: userInput.value.trim().length,
+                    visibleChars: content.length,
                     isStreaming: false
-                };
+                });
 
-                messages.value.push(userMessage);
-
-                const assistantMessage = {
+                messages.value.push({
                     role: 'assistant',
                     content: '',
                     isLoading: true,
                     visibleChars: 0,
                     isStreaming: true
-                };
-
-                messages.value.push(assistantMessage);
+                });
 
                 userInput.value = '';
-                adjustTextareaHeight();
-                scrollToBottom();
-
+                nextTick(() => {
+                    adjustTextareaHeight();
+                    scrollToBottom();
+                });
                 isLoading.value = true;
 
                 try {
                     const response = await fetch('/chat', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            memoryId: memoryId.value,
-                            message: userMessage.content
-                        }),
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ memoryId: memoryId.value, message: content }),
                         signal: controller.signal
                     });
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
                     const reader = response.body.getReader();
                     const decoder = new TextDecoder('utf-8');
                     let buffer = '';
-                    let messageIndex = messages.value.length - 1;
+                    const messageIndex = messages.value.length - 1;
 
-                    // 先清除之前的打字效果
-                    if (typingInterval) {
-                        clearInterval(typingInterval);
-                        typingInterval = null;
-                    }
+                    if (typingInterval) { clearInterval(typingInterval); typingInterval = null; }
 
-                    // 开始流式处理
                     while (true) {
                         const {done, value} = await reader.read();
                         if (done) break;
 
-                        const chunk = decoder.decode(value, {stream: true});
-                        buffer += chunk;
-
-                        // 直接更新内容
+                        buffer += decoder.decode(value, {stream: true});
                         messages.value[messageIndex].content = buffer;
                         messages.value[messageIndex].isLoading = false;
 
-                        // 启动打字效果
                         if (!typingInterval) {
-                            typingInterval = setInterval(() => {
-                                startTypingEffect(messageIndex);
-                            }, 20); // 调整这个值可以改变打字速度
+                            typingInterval = setInterval(() => startTypingEffect(messageIndex), 15);
                         }
-
-                        scrollToBottom();
                     }
-
                 } catch (error) {
-                    if (error.name === 'AbortError') {
-                        console.log('请求被用户中止');
-                    } else {
-                        console.error('请求出错:', error);
+                    if (error.name !== 'AbortError') {
                         const lastMessage = messages.value[messages.value.length - 1];
                         lastMessage.content = '抱歉，请求过程中出现错误: ' + error.message;
                         lastMessage.visibleChars = lastMessage.content.length;
                     }
                 } finally {
                     const lastMessage = messages.value[messages.value.length - 1];
-                    lastMessage.isLoading = false;
-                    lastMessage.isStreaming = false;
-
-                    // 确保所有字符都可见
-                    if (lastMessage.visibleChars < lastMessage.content.length) {
+                    if (lastMessage) {
+                        lastMessage.isLoading = false;
+                        lastMessage.isStreaming = false;
                         lastMessage.visibleChars = lastMessage.content.length;
                     }
-
                     isLoading.value = false;
                     controller = null;
-
-                    if (typingInterval) {
-                        clearInterval(typingInterval);
-                        typingInterval = null;
-                    }
-
+                    if (typingInterval) { clearInterval(typingInterval); typingInterval = null; }
                     scrollToBottom();
                 }
             };
 
-            // 停止响应
             const stopResponse = () => {
-                if (controller) {
-                    controller.abort();
-                    const lastMessage = messages.value[messages.value.length - 1];
+                if (controller) controller.abort();
+                const lastMessage = messages.value[messages.value.length - 1];
+                if (lastMessage) {
                     lastMessage.isLoading = false;
                     lastMessage.isStreaming = false;
-
-                    if (lastMessage.visibleChars < lastMessage.content.length) {
-                        lastMessage.visibleChars = lastMessage.content.length;
-                    }
-
-                    isLoading.value = false;
-                    controller = null;
-
-                    if (typingInterval) {
-                        clearInterval(typingInterval);
-                        typingInterval = null;
-                    }
+                    lastMessage.visibleChars = lastMessage.content.length;
                 }
+                isLoading.value = false;
+                controller = null;
+                if (typingInterval) { clearInterval(typingInterval); typingInterval = null; }
             };
 
-            // 初始化
             onMounted(() => {
-                // 检查暗黑模式偏好
-                darkMode.value = localStorage.getItem('darkMode') === 'true' ||
-                    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-                // 添加欢迎消息
-                messages.value.push({
-                    role: 'assistant',
-                    content: '你好！我是RMH开发的AI志愿填报顾问，请问有什么能帮到您？',
-                    isLoading: false,
-                    visibleChars: 0,
-                    isStreaming: false
-                });
-
-                // 确保欢迎消息完全可见
-                messages.value[0].visibleChars = messages.value[0].content.length;
-                scrollToBottom();
-
-                // 聚焦输入框
+                const storedMode = localStorage.getItem('darkMode');
+                darkMode.value = storedMode === 'true' || (storedMode === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                applyTheme();
+                addWelcomeMessage();
                 nextTick(() => {
-                    textarea.value.focus();
+                    adjustTextareaHeight();
+                    if (textarea.value) textarea.value.focus();
                 });
             });
 
-            // 监听消息变化自动滚动
-            watch(messages, scrollToBottom, {deep: true});
-
             return {
-                messages,
-                userInput,
-                isLoading,
-                darkMode,
-                chatContainer,
-                textarea,
-                sendMessage,
-                stopResponse,
-                toggleDarkMode,
-                adjustTextareaHeight,
-                startNewConversation
+                messages, userInput, isLoading, darkMode, chatContainer, textarea, suggestedPrompts,
+                sendMessage, stopResponse, toggleDarkMode, adjustTextareaHeight, startNewConversation, usePrompt, renderMarkdown
             };
         }
     }).mount('#app');

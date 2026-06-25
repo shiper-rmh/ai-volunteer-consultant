@@ -1,5 +1,6 @@
 package com.itheima.consultant.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ public class ChatTrafficGuard {
     private final Clock clock;
     private final Map<String, UserRequestWindow> userWindows = new ConcurrentHashMap<>();
 
+    @Autowired
     public ChatTrafficGuard(@Value("${app.ai-guard.enabled:true}") boolean enabled,
                             @Value("${app.ai-guard.max-concurrent-requests:20}") int maxConcurrentRequests,
                             @Value("${app.ai-guard.per-user-max-requests:5}") int perUserMaxRequests,

@@ -4,6 +4,8 @@ import com.itheima.consultant.pojo.Reservation;
 import com.itheima.consultant.service.ReservationService;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -11,6 +13,8 @@ import java.time.format.DateTimeParseException;
 
 @Component
 public class ReservationTool {
+    private static final Logger log = LoggerFactory.getLogger(ReservationTool.class);
+
     private final ReservationService reservationService;
 
     public ReservationTool(ReservationService reservationService) {
@@ -42,6 +46,9 @@ public class ReservationTool {
             return "预约失败：预约沟通时间格式应为 yyyy-MM-dd'T'HH:mm，例如 2026-06-15T14:30";
         } catch (IllegalArgumentException e) {
             return "预约失败：" + e.getMessage();
+        } catch (RuntimeException e) {
+            log.warn("Failed to add reservation through AI tool", e);
+            return "预约失败：系统暂时无法保存预约信息，请稍后重试。";
         }
     }
 
@@ -60,6 +67,9 @@ public class ReservationTool {
                     + "，预估分数=" + reservation.getEstimatedScore();
         } catch (IllegalArgumentException e) {
             return "查询失败：" + e.getMessage();
+        } catch (RuntimeException e) {
+            log.warn("Failed to find reservation through AI tool", e);
+            return "查询失败：系统暂时无法读取预约信息，请稍后重试。";
         }
     }
 }

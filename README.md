@@ -1,29 +1,53 @@
 # AI志愿填报顾问
 
-一个面向高考志愿填报场景的 AI 咨询项目。项目基于 Spring Boot、LangChain4j、DeepSeek、通义千问 Embedding、Redis 和 MySQL，实现流式对话、PDF 知识库问答、多轮会话记忆，以及通过 AI 工具调用完成预约单创建和查询。
+AI志愿填报顾问是一个面向高考志愿咨询场景的后端与网页一体化项目。系统基于 Spring Boot、LangChain4j、DeepSeek、通义千问 Embedding、Redis 和 MySQL，实现院校/专业知识库问答、多轮对话记忆、流式输出，以及通过 AI 工具调用创建和查询一对一志愿指导预约。
 
-## 功能亮点
+## 效果展示
 
-- 流式对话：使用 WebFlux `Flux` 返回大模型流式响应，降低首字等待时间。
-- 多轮记忆：使用 Redis 持久化 LangChain4j 会话记忆，支持按 `memoryId` 隔离不同会话。
-- RAG 问答：加载高校和专业相关 PDF，向量化后写入 Redis 向量库，回答时进行知识库检索增强。
-- 工具调用：通过 LangChain4j Tool Calling 打通 AI 对话和 MySQL 预约业务。
-- 并发保护：针对大模型 API 调用增加全局并发闸门、单用户限流、超时和 429 降级提示。
-- 工程化配置：API Key、数据库、Redis、RAG 导入开关都支持环境变量配置，避免敏感信息写入代码。
+### 首页
+
+![首页](docs/pictures/首页.png)
+
+### RAG 知识库问答
+
+![RAG问答](docs/pictures/rag问答.png)
+
+### AI 预约服务
+
+![预约服务](docs/pictures/预约服务.png)
+
+### 预约数据落库
+
+![预约数据落库](docs/pictures/预防服务写入数据库.png)
+
+## 功能特性
+
+- **流式对话**：聊天接口返回流式响应，用户可以逐步看到模型输出，降低等待感。
+- **RAG 知识库问答**：将高校和专业相关 PDF 资料向量化后写入 Redis 向量库，回答时结合检索结果生成更贴近资料的答复。
+- **多轮会话记忆**：使用 Redis 存储 LangChain4j 会话记忆，通过 `memoryId` 区分不同会话。
+- **预约工具调用**：模型在收集完整预约信息后调用后端工具，将预约单写入 MySQL。
+- **预约查询**：支持通过手机号查询预约记录。
+- **Markdown 渲染**：前端对 AI 返回的 Markdown 内容进行渲染，支持标题、列表、加粗和代码样式。
+- **并发与降级保护**：对大模型调用链路增加全局并发闸门、单用户限流、请求超时和限流降级提示。
+- **配置安全**：API Key、数据库连接、Redis 地址和 RAG 导入开关均通过环境变量配置，避免敏感信息写入代码。
 
 ## 技术栈
 
-- Java 17
-- Spring Boot 3.5
-- Spring WebFlux
-- LangChain4j
-- DeepSeek Chat Model
-- 通义千问 Embedding
-- Redis / Redis Vector Store
-- MySQL / MyBatis
-- Vue 3 静态页面
+| 模块 | 技术 |
+| --- | --- |
+| 后端框架 | Spring Boot 3.5 |
+| AI 编排 | LangChain4j |
+| 大模型 | DeepSeek Chat Model |
+| Embedding | 通义千问 `text-embedding-v3` |
+| Web 接口 | Spring WebFlux / Spring MVC |
+| 向量库 | Redis Vector Store |
+| 会话记忆 | Redis |
+| 数据库 | MySQL / MyBatis |
+| 前端 | Vue 3 静态页面 |
+| 构建工具 | Maven |
+| 运行环境 | Java 17 |
 
-## 架构
+## 系统架构
 
 ```mermaid
 flowchart LR
@@ -31,48 +55,89 @@ flowchart LR
     Web --> Controller["ChatController"]
     Controller --> Guard["并发闸门 / 单用户限流"]
     Guard --> AI["LangChain4j AiService"]
-    AI --> LLM["DeepSeek Chat / Streaming Chat"]
+    AI --> LLM["DeepSeek 流式对话模型"]
     AI --> Retriever["RAG ContentRetriever"]
     Retriever --> Vector["Redis 向量库"]
     AI --> Memory["Redis 会话记忆"]
     AI --> Tool["ReservationTool"]
     Tool --> Service["ReservationService"]
     Service --> DB["MySQL reservation 表"]
-    PDF["PDF 知识库"] --> Ingest["可选启动导入"]
+    PDF["PDF 知识资料"] --> Ingest["启动时可选导入"]
     Ingest --> Vector
+```
+
+## 项目结构
+
+```text
+.
+├── docs/
+│   ├── schema.sql
+│   └── pictures/
+├── src/
+│   ├── main/
+│   │   ├── java/com/itheima/consultant/
+│   │   │   ├── aiservice/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── mapper/
+│   │   │   ├── pojo/
+│   │   │   ├── repository/
+│   │   │   ├── service/
+│   │   │   └── tools/
+│   │   └── resources/
+│   │       ├── content/
+│   │       ├── static/
+│   │       ├── application.yml
+│   │       └── system.txt
+│   └── test/
+├── application-example.yml
+├── .env.example
+├── pom.xml
+└── README.md
 ```
 
 ## 启动前准备
 
-1. 安装 JDK 17、Maven、MySQL、Redis。
-2. 创建数据库表：
+需要提前安装：
+
+- JDK 17
+- Maven
+- MySQL 8.x
+- Redis 或 Redis Stack
+
+创建数据库和预约表：
 
 ```bash
 mysql -u root -p < docs/schema.sql
 ```
 
-3. 配置环境变量。Windows PowerShell 示例：
+也可以在数据库客户端中执行 `docs/schema.sql` 的内容。
+
+## 环境变量
+
+项目通过环境变量读取敏感配置。Windows PowerShell 示例：
 
 ```powershell
-$env:DEEPSEEK_API_KEY="你的DeepSeek Key"
-$env:DASHSCOPE_API_KEY="你的通义千问Key"
+$env:DEEPSEEK_API_KEY="your_deepseek_api_key"
+$env:DASHSCOPE_API_KEY="your_dashscope_api_key"
+
+$env:REDIS_HOST="localhost"
+$env:REDIS_PORT="6379"
+
+$env:DB_URL="jdbc:mysql://localhost:3306/volunteer?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
 $env:DB_USERNAME="root"
-$env:DB_PASSWORD="你的MySQL密码"
-$env:AI_MAX_CONCURRENT_REQUESTS="20"
-$env:AI_USER_RATE_LIMIT="5"
-$env:AI_USER_RATE_WINDOW_SECONDS="60"
-$env:AI_REQUEST_TIMEOUT_SECONDS="60"
+$env:DB_PASSWORD="your_mysql_password"
 ```
 
-首次导入 PDF 知识库时，额外设置：
+如果本机 MySQL 端口不是 `3306`，需要把 `DB_URL` 中的端口改成本机实际端口。
+
+首次导入知识库时可开启：
 
 ```powershell
 $env:RAG_INGEST_ON_STARTUP="true"
 ```
 
-导入成功后建议改回 `false`，避免每次启动重复向量化。
-
-知识库资料由平台侧维护，当前项目不面向普通用户开放 PDF 上传。线上用户请求只执行问题向量化、Redis 向量检索和大模型回答；PDF 解析、切分、Embedding 生成和向量入库建议作为部署或管理员维护流程执行。
+导入完成后建议改回 `false`，避免每次启动都重复解析 PDF、生成 Embedding 并写入向量库。
 
 ## 启动项目
 
@@ -88,7 +153,7 @@ http://localhost:8080
 
 ## 接口说明
 
-推荐使用 POST 调用聊天接口：
+聊天接口推荐使用 POST：
 
 ```http
 POST /chat
@@ -100,26 +165,69 @@ Content-Type: application/json
 }
 ```
 
-项目仍保留 GET `/chat?memoryId=...&message=...`，用于兼容旧调用方式。
+字段说明：
+
+| 字段 | 说明 |
+| --- | --- |
+| `memoryId` | 会话标识。同一个 `memoryId` 会共享多轮对话记忆 |
+| `message` | 用户输入内容 |
+
+项目也保留 GET 调用方式，便于简单调试：
+
+```http
+GET /chat?memoryId=demo-session&message=请介绍西安交通大学
+```
+
+## 预约服务流程
+
+预约工具需要收集完整信息后才会创建预约单：
+
+- 考生姓名
+- 考生性别
+- 考生手机号
+- 预约沟通时间，格式为 `yyyy-MM-dd'T'HH:mm`
+- 考生所在省份
+- 考生预估分数
+
+预约成功后，数据会写入 MySQL 的 `reservation` 表。可以使用以下 SQL 查看最新预约记录：
+
+```sql
+SELECT *
+FROM reservation
+ORDER BY id DESC
+LIMIT 20;
+```
 
 ## 并发保护
 
-当前聊天接口内置三类保护：
+聊天接口对大模型调用链路做了轻量保护：
 
-- 全局并发闸门：通过 `AI_MAX_CONCURRENT_REQUESTS` 控制同时进入大模型调用链路的请求数，超过后返回“当前咨询人数较多”。
-- 单用户限流：通过 `AI_USER_RATE_LIMIT` 和 `AI_USER_RATE_WINDOW_SECONDS` 控制同一 `memoryId` 在一个时间窗口内的提问次数。
-- 超时和 429 降级：通过 `AI_REQUEST_TIMEOUT_SECONDS` 控制单次响应等待时间；当大模型平台超时或返回限流错误时，给用户返回友好提示。
+- **全局并发闸门**：通过 `AI_MAX_CONCURRENT_REQUESTS` 控制同时进入模型链路的请求数量。
+- **单用户限流**：通过 `AI_USER_RATE_LIMIT` 和 `AI_USER_RATE_WINDOW_SECONDS` 限制同一会话窗口内的提问频率。
+- **请求超时**：通过 `AI_REQUEST_TIMEOUT_SECONDS` 控制单次请求最大等待时间。
+- **上游降级**：当模型平台超时、429 或异常时，返回用户可理解的友好提示。
 
-这些保护是单应用实例内的轻量实现。若后续多实例部署，可将限流计数迁移到 Redis，保证多台服务共享同一套限流状态。
+当前实现适合单应用实例。如果部署为多实例，单用户限流和并发计数可以进一步迁移到 Redis，实现多节点共享状态。
 
-## 简历描述参考
+## 测试
 
-可写成：
+运行单元测试：
 
-> 基于 Spring Boot + LangChain4j 开发 AI 志愿填报顾问系统，集成 DeepSeek 流式对话、Redis 会话记忆、Redis 向量库 RAG 检索和 MySQL 预约业务。通过 Tool Calling 实现 AI 对话驱动预约单创建/查询，并将 PDF 高校资料向量化用于知识增强问答；针对大模型 API 调用增加全局并发闸门、单用户限流、超时和 429 降级处理，同时优化配置安全、接口校验、单元测试和 GitHub 项目文档。
+```bash
+mvn test
+```
 
-## 高并发与扩展说明
+当前测试覆盖：
 
-当前项目没有引入 RabbitMQ、Kafka 或 RocketMQ。原因是实时聊天链路需要用户等待流式响应，消息队列不适合作为主链路；平台知识库也应由后端或管理员预先维护，不是普通用户高频上传的业务。
+- 预约服务参数校验
+- 预约工具异常兜底
+- 聊天接口并发闸门
+- 单用户限流逻辑
 
-如果后续后台管理端需要频繁批量更新知识库，可以再把资料解析、切分、Embedding 生成和向量入库设计成管理员侧的异步任务；在当前项目范围内，重点放在聊天接口的并发保护和大模型 API 降级处理。
+## 注意事项
+
+- 不要将真实 API Key、数据库密码或 `.env` 文件提交到 GitHub。
+- `application.yml` 中的数据库、Redis 和 API Key 配置均支持环境变量覆盖。
+- 知识库 PDF 当前作为平台侧资料维护，不开放普通用户上传。
+- RAG 导入建议作为初始化或管理员维护流程执行，不建议每次普通启动都开启。
+
